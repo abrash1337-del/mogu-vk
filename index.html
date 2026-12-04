@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1346">
+<title>Я ТЕБЯ МОГНУ — кликер</title>
+<style>
+:root{
+--bg:#0d0221; --bg2:#1f0a45; --bg3:#34127a; --line:#8a4dff;
+--pink:#ff2bd6; --yel:#fff200; --cyan:#00f0ff; --green:#b6ff00; --fg:#ffffff; --dim:#c9b3ff;
+--ink:#000;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Impact,"Arial Black","Trebuchet MS",system-ui,sans-serif;letter-spacing:.02em;overflow:hidden}
+body{display:flex;justify-content:center}
+#app{width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;background:repeating-linear-gradient(45deg,#14052e 0 16px,#1b0840 16px 32px)}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#topbar{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+#score{flex:1;min-width:0}
+#score .lb{font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+#aura{font-size:34px;font-weight:900;color:var(--yel);-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:3px 3px 0 var(--pink);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rate{font-size:13px;color:var(--cyan);text-shadow:1px 1px 0 #000}
+.ib{width:42px;height:42px;border-radius:12px;background:var(--bg3);border:2px solid var(--line);font-size:19px}
+.ib:active{transform:translateY(1px)}
+#stage{position:relative;flex:0 0 auto;height:min(40dvh,360px);margin:0 8px;border-radius:14px;overflow:hidden;border:4px solid #000;box-shadow:5px 5px 0 var(--pink)}
+#cv{width:100%;height:100%;display:block}
+#hint{position:absolute;left:0;right:0;top:10px;text-align:center;font-weight:900;font-size:22px;color:var(--yel);-webkit-text-stroke:1.5px #000;paint-order:stroke fill;text-shadow:3px 3px 0 var(--pink);text-transform:uppercase;transform:rotate(-2deg);pointer-events:none;animation:pulse 1.1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#buff{position:absolute;left:8px;top:8px;background:var(--pink);border:2px solid var(--ink);border-radius:10px;padding:3px 9px;font-weight:900;font-size:13px;display:none}
+#gold{position:absolute;display:none;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b0,#ffd93b 55%,#ff9d00);border:3px solid var(--ink);font-size:30px;line-height:56px;text-align:center;animation:float 1.6s ease-in-out infinite;box-shadow:0 0 22px #ffd93b}
+@keyframes float{50%{transform:translateY(-10px) rotate(8deg)}}
+#rivalCard{display:flex;align-items:center;gap:10px;margin:10px 8px 0;padding:8px 10px;background:var(--bg2);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 var(--line)}
+#rivCv{width:54px;height:66px;flex:none;border-radius:10px;background:var(--bg3)}
+#rivInfo{flex:1;min-width:0}
+#rivName{font-weight:900;font-size:15px}
+#rivSay{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{height:14px;margin-top:5px;background:var(--bg);border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--pink) 0 8px,var(--yel) 8px 16px);transition:width .25s}
+#duelBtn{display:none;flex:none;background:var(--green);color:#000;font-weight:900;font-size:17px;padding:10px 12px;border-radius:10px;border:3px solid #000;box-shadow:4px 4px 0 #000;animation:pulse .8s infinite}
+#tabs{display:flex;gap:6px;margin:8px 8px 0}
+#tabs button{flex:1;padding:9px 2px;font-weight:800;font-size:13px;background:var(--bg2);border:2px solid var(--line);border-radius:11px;color:var(--dim)}
+#tabs button.on{background:var(--pink);color:#fff;border-color:#000;box-shadow:3px 3px 0 var(--yel);transform:rotate(-1deg)}
+#panel{flex:1;overflow-y:auto;margin:8px;padding:0 0 max(8px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.tab{display:none}.tab.on{display:block}
+.row{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:9px;background:var(--bg2);border:3px solid #000;border-radius:12px;box-shadow:4px 4px 0 var(--line)}
+.row:nth-child(odd){transform:rotate(-.5deg)}.row:nth-child(even){transform:rotate(.5deg)}
+.row .ic{width:42px;height:42px;flex:none;border-radius:11px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:23px}
+.row .tx{flex:1;min-width:0}
+.row .nm{font-weight:800;font-size:14px}
+.row .ds{font-size:12px;color:var(--dim)}
+.row .cnt{color:var(--yel);font-weight:900}
+.buy{flex:none;min-width:84px;padding:8px 6px;border-radius:8px;background:var(--green);color:#000;font-weight:900;font-size:15px;border:3px solid #000;box-shadow:3px 3px 0 #000}
+.buy:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.buy.no{background:var(--bg3);color:var(--dim);box-shadow:none;border-color:#000}
+.row.done{opacity:.55}
+.row.lock .nm,.row.lock .ds{filter:blur(4px)}
+.ach{opacity:.45}.ach.got{opacity:1;border-color:var(--yel)}
+.sec{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin:10px 4px 6px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(15,6,30,.86);display:flex;align-items:center;justify-content:center;padding:14px}
+.ov.hide{display:none}
+.box{width:100%;max-width:440px;max-height:92dvh;overflow:auto;background:var(--bg2);border:4px solid #000;border-radius:14px;padding:16px;box-shadow:7px 7px 0 var(--pink);animation:pop .25s cubic-bezier(.22,1,.36,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.box h2{margin:0 0 4px;font-size:26px;color:var(--yel);-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:2px 2px 0 var(--pink);text-transform:uppercase}
+.box .sub{font-size:12px;color:var(--dim);margin-bottom:10px}
+.box p{margin:0 0 12px;font-size:14px;line-height:1.35}
+.btn{display:block;width:100%;margin-top:9px;padding:13px;border-radius:10px;background:var(--pink);color:#fff;font-weight:900;font-size:17px;border:3px solid #000;box-shadow:4px 4px 0 #000;text-transform:uppercase}
+.btn.ghost{background:var(--bg3);color:var(--fg)}
+.btn.good{background:var(--green);color:var(--ink)}
+.btn.danger{background:#e53b4f}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+#duelCv{width:100%;height:auto;aspect-ratio:360/260;display:block;border-radius:12px;border:3px solid var(--ink);margin-bottom:10px}
+#meter{position:relative;height:30px;border:3px solid var(--ink);border-radius:10px;background:linear-gradient(90deg,#e53b4f 0 25%,#ffb13b 25% 40%,#4cf08a 40% 60%,#ffb13b 60% 75%,#e53b4f 75%);margin:6px 0 4px}
+#needle{position:absolute;top:-6px;bottom:-6px;width:6px;margin-left:-3px;background:#fff;border:2px solid var(--ink);border-radius:3px}
+#duelTxt{text-align:center;font-weight:900;font-size:16px;min-height:22px;margin-bottom:4px}
+#toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 12px);z-index:70;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.toast{background:var(--ink);border:2px solid var(--yel);border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;animation:pop .2s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.stats div{background:var(--bg3);border-radius:10px;padding:7px 9px;font-weight:900;font-size:14px}
+.stats span{display:block;font-weight:600;font-size:11px;color:var(--dim)}
+</style>
+<script src="vendor/vk-bridge.min.js"></script>
+</head>
+<body>
+<div id="app">
+<div id="topbar">
+<div id="score"><div class="lb">Аура</div><div id="aura">0</div><div id="rate">+0/с</div></div>
+<button class="ib" id="btnSound" title="Звук">🔊</button>
+<button class="ib" id="btnMenu" title="Меню">☰</button>
+</div>
+<div id="stage">
+<canvas id="cv"></canvas>
+<div id="hint">Тапай, NPC!</div>
+<div id="buff"></div>
+<button id="gold">✨</button>
+</div>
+<div id="rivalCard">
+<canvas id="rivCv" width="108" height="132"></canvas>
+<div id="rivInfo">
+<div id="rivName">—</div>
+<div id="rivSay"></div>
+<div id="bar"><i></i></div>
+</div>
+<button id="duelBtn">МОГНУТЬ!</button>
+</div>
+<div id="tabs">
+<button data-t="look" class="on">Образ</button>
+<button data-t="help">Помощь</button>
+<button data-t="ach">Награды</button>
+</div>
+<div id="panel">
+<div id="tab-look" class="tab on"></div>
+<div id="tab-help" class="tab"></div>
+<div id="tab-ach" class="tab"></div>
+</div>
+</div>
+
+<div id="modalOv" class="ov hide"><div class="box" id="modalBox"></div></div>
+<div id="duelOv" class="ov hide"><div class="box">
+<canvas id="duelCv" width="720" height="520"></canvas>
+<div id="duelTxt">Жми, когда стрелка в зелёной зоне!</div>
+<div id="meter"><div id="needle"></div></div>
+<button class="btn good" id="duelHit">МОГНУ!</button>
+</div></div>
+<div id="toasts"></div>
+<script>
+"use strict";const CONFIG = {
+saveKey: 'mogu_save_v1', metaKey: 'mogu_meta_v1',
+VK_APP_ID: 0,                 // подставится из ?vk_app_id=…, а при необходимости — здесь
+growth: 1.15,
+offlineCapSec: 7200, offlineEff: 0.3, offlineMinSec: 30,
+goldMinSec: 45, goldMaxSec: 90, goldLifeSec: 12, buffSec: 20, buffMult: 3,
+autosaveSec: 5,
+seasonBonus: 0.5
+};
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function fmt(n){
+if (!isFinite(n)) return '∞';
+if (n < 1000) return String(Math.floor(n));
+const suf = [' тыс', ' млн', ' млрд', ' трлн', ' квдр', ' квнт'];
+let i = 0, v = n;
+while (v >= 1000 && i < suf.length){ v /= 1000; i++; }
+const s = v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0);
+return s.replace('.', ',') + suf[i - 1];
+}
+const LOOK = [
+{ id:'wash',   ic:'🧼', n:'Умыться',          d:'Хватит быть NPC',             cost:20,      add:1 },
+{ id:'comb',   ic:'🗿', n:'Мьюинг',           d:'Челюсть решает',              cost:100,     add:3 },
+{ id:'gel',    ic:'💈', n:'Укладка с гелем',  d:'Чубчик — это база',             cost:500,     add:12 },
+{ id:'tee',    ic:'👕', n:'Футболка «сигма»', d:'Розовая, со звездой',          cost:3000,    add:50 },
+{ id:'shades', ic:'😎', n:'Тёмные очки',      d:'Взгляд хантера',         cost:20000,   add:250 },
+{ id:'chain',  ic:'⛓️', n:'Золотая цепь',     d:'Звенит риццем',         cost:120000,  add:1200 },
+{ id:'kicks',  ic:'👟', n:'Кроссы лимитед',   d:'Не трогать руками',            cost:800000,  add:7000 },
+{ id:'crown',  ic:'👑', n:'Корона',           d:'Тут всё и так понятно',       cost:6000000, add:40000 }
+];
+const HELP = [
+{ id:'mirror',  ic:'🪞', n:'Зеркало',              d:'Любуешься — аура капает',     cost:40,      ps:1 },
+{ id:'photo',   ic:'📸', n:'Подруга-фотограф',     d:'Снимает только удачные',      cost:250,     ps:5 },
+{ id:'subs',    ic:'👥', n:'Подписчики',           d:'Лайкают всё подряд',          cost:1400,    ps:28 },
+{ id:'stylist', ic:'💇', n:'Личный стилист',       d:'Знает, что тебе идёт',        cost:8000,    ps:150 },
+{ id:'barber',  ic:'✂️', n:'Барбер-легенда',       d:'Запись на месяц вперёд',      cost:45000,   ps:800 },
+{ id:'ads',     ic:'📣', n:'Реклама в ВК',         d:'Про тебя знает весь город',   cost:260000,  ps:4500 },
+{ id:'collab',  ic:'🎬', n:'Коллаб с блогерами',   d:'Ролики набирают миллионы',    cost:1500000, ps:26000 },
+{ id:'fame',    ic:'🌍', n:'Мировая слава',        d:'Могнёт любого на планете',    cost:9000000, ps:160000 }
+];
+const RIVALS = [
+{ n:'Сосед Вован',    say:'Да я в твои годы!..',          thr:400,
+spec:{ skin:'#e8b890', hair:'bald',  hairC:'#4b3a2a', shirt:'#4f7a52', pants:'#2d3b6b', shoes:'#555', mood:'smug', headS:1.2, jaw:0, acc:{} } },
+{ n:'Димон-задира',   say:'Ты чё, самый модный?',         thr:4000,
+spec:{ skin:'#f1c6a0', hair:'messy', hairC:'#2b2b2b', shirt:'#d63a3a', pants:'#22223a', shoes:'#eee', mood:'smug', headS:1.1, jaw:0.2, acc:{ cap:'#d63a3a' } } },
+{ n:'Качок Артём',    say:'Бицепс — вот это стиль.',      thr:30000,   scale:1.12,
+spec:{ skin:'#d9a273', hair:'spiky', hairC:'#222', shirt:'#2fc6d8', pants:'#1d1d1d', shoes:'#111', mood:'smug', wide:1.3, headS:1.1, jaw:1, acc:{} } },
+{ n:'Хипстер Лёха',   say:'Это винтаж, ты не поймёшь.',   thr:200000,
+spec:{ skin:'#f2c9a0', hair:'neat',  hairC:'#7a4a22', shirt:'#c9a56a', pants:'#5b6b3a', shoes:'#8a5a2a', mood:'smug', headS:1.05, jaw:0.3, acc:{ glasses:1, beard:'#7a4a22' } } },
+{ n:'Блогер Кирилл',  say:'Не забудьте подписаться!',     thr:1200000,
+spec:{ skin:'#f6d0b0', hair:'pomp',  hairC:'#c7882a', shirt:'#7b4dff', pants:'#222244', shoes:'#fff', mood:'derp', headS:1.15, jaw:0.2, acc:{ glow:1, phone:1 } } },
+{ n:'Модель Влад',    say:'Я просто так выгляжу.',        thr:8000000,
+spec:{ skin:'#f3cfae', hair:'long',  hairC:'#e0b04a', shirt:'#eeeeee', pants:'#111', shoes:'#111', mood:'cool', headS:1.05, jaw:0.9, acc:{ shades:1 } } },
+{ n:'Мистер Идеал',   say:'Идеал не обсуждается.',        thr:60000000,
+spec:{ skin:'#f7d6b8', hair:'pomp',  hairC:'#ffd93b', shirt:'#ffd93b', pants:'#fff', shoes:'#ffd93b', mood:'smug', headS:1.1, jaw:1, acc:{ chain:1, glow:1 } } },
+{ n:'Граф Могулин',   say:'Манеры решают всё.',           thr:500000000,
+spec:{ skin:'#efc9a8', hair:'neat',  hairC:'#222', shirt:'#2b1b5a', pants:'#2b1b5a', shoes:'#111', mood:'smug', headS:1.0, jaw:0.6, acc:{ tophat:1, monocle:1, scarf:'#d63a3a' } } },
+{ n:'Король стиля',   say:'Корона мне к лицу.',           thr:4000000000,
+spec:{ skin:'#f3cfae', hair:'afro',  hairC:'#222', shirt:'#d63a3a', pants:'#fff', shoes:'#ffd93b', mood:'cool', headS:1.1, jaw:0.8, acc:{ crown:1, shades:1, chain:1 } } },
+{ n:'ГЛАВНЫЙ МОГ',    say:'Меня ещё никто не мог.',       thr:12000000000, scale:1.18,
+spec:{ skin:'#ffd9b8', hair:'afro',  hairC:'#7b4dff', shirt:'#111', pants:'#111', shoes:'#3be8ff', mood:'cool', headS:1.25, jaw:1, aura:1, acc:{ crown:1, shades:1, chain:1, glow:1 } } }
+];
+const LOSE_LINES = ['Меня могнули…','Ну ты даёшь!','Как это вообще?!','Беру реванш!','Ладно, ты круче.'];
+const ACHS = [
+{ id:'c100',  ic:'👆', n:'Разминка',       d:'100 тапов',            t:() => M.clicksAll >= 100 },
+{ id:'c1k',   ic:'✌️', n:'Тапер',          d:'1 000 тапов',          t:() => M.clicksAll >= 1000 },
+{ id:'c10k',  ic:'🤏', n:'Палец-легенда',  d:'10 000 тапов',         t:() => M.clicksAll >= 10000 },
+{ id:'ps100', ic:'💤', n:'Пассивный доход',d:'100 ауры в секунду',   t:() => perSec() >= 100 },
+{ id:'ps10k', ic:'📈', n:'Тренд недели',   d:'10 тыс. ауры в секунду',t:() => perSec() >= 10000 },
+{ id:'ps1m',  ic:'🚀', n:'Вирусный',       d:'1 млн ауры в секунду', t:() => perSec() >= 1e6 },
+{ id:'d1',    ic:'🥊', n:'Первый могнул',  d:'Победить соперника',   t:() => M.duels >= 1 },
+{ id:'d5',    ic:'🔥', n:'На серии',       d:'5 побед',              t:() => M.duels >= 5 },
+{ id:'d10',   ic:'🏅', n:'Главный мог',    d:'10 побед',             t:() => M.duels >= 10 },
+{ id:'perf',  ic:'🎯', n:'Снайпер',        d:'Идеальный удар в дуэли',t:() => M.perfects >= 1 },
+{ id:'gold5', ic:'✨', n:'Охотник за лайками',d:'Поймать 5 золотых лайков',t:() => M.golds >= 5 },
+{ id:'crown', ic:'👑', n:'Корона на месте',d:'Купить корону',        t:() => S && S.look.crown },
+{ id:'ssn1',  ic:'🔁', n:'Новый сезон',    d:'Начать второй сезон',  t:() => M.seasons >= 1 }
+];
+let S = null, M = null;
+function newMeta(){ return { v:1, sound:true, ach:[], seasons:0, duels:0, perfects:0, golds:0, clicksAll:0, bestTotal:0, daily:{ last:'', streak:0 }, t:0 }; }
+function newRun(){
+return { v:1, money:0, total:0, clicks:0, look:{}, help:{}, rival:0, buffUntil:0, lastSeen:Date.now(), playedMs:0, finale:false };
+}
+function seasonMult(){ return 1 + CONFIG.seasonBonus * (M ? M.seasons : 0); }
+function thrOf(i){ return RIVALS[i].thr * (1 + 0.4 * (M ? M.seasons : 0)); }
+function buffMult(){ return S && S.buffUntil > Date.now() ? CONFIG.buffMult : 1; }
+function clickBase(){ let c = 1; LOOK.forEach(u => { if (S.look[u.id]) c += u.add; }); return c; }
+function clickPower(){ return clickBase() * seasonMult() * buffMult(); }
+function perSec(){ let p = 0; HELP.forEach(u => { p += (S.help[u.id] || 0) * u.ps; }); return p * seasonMult() * (buffMult() > 1 ? 2 : 1); }
+function helpCost(u){ return Math.ceil(u.cost * Math.pow(CONFIG.growth, S.help[u.id] || 0)); }
+function earn(n){
+if (!(n > 0)) return;
+S.money += n; S.total += n;
+if (S.total > M.bestTotal) M.bestTotal = S.total;
+}
+function saveGame(){
+try {
+S.lastSeen = Date.now(); M.t = S.lastSeen;
+localStorage.setItem(CONFIG.saveKey, JSON.stringify(S));
+localStorage.setItem(CONFIG.metaKey, JSON.stringify(M));
+} catch(e){}
+try { Vk.queueSave(); } catch(e){}
+}
+function loadGame(){
+try { const r = localStorage.getItem(CONFIG.metaKey); M = r ? Object.assign(newMeta(), JSON.parse(r)) : newMeta(); } catch(e){ M = newMeta(); }
+if (!Array.isArray(M.ach)) M.ach = [];
+if (!M.daily || typeof M.daily !== 'object') M.daily = { last:'', streak:0 };
+try { const r = localStorage.getItem(CONFIG.saveKey); if (r){ const d = JSON.parse(r); if (d && d.v === 1) S = Object.assign(newRun(), d); } } catch(e){}
+if (!S) S = newRun();
+if (!S.look) S.look = {}; if (!S.help) S.help = {};
+S.rival = clamp(S.rival | 0, 0, RIVALS.length);
+}
+const INK = '#1a0b2e';
+function rr(g, x, y, w, h, r){
+g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function paint(g, fill, lw){ g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
+function circ(g, x, y, r, fill, lw){ g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); paint(g, fill, lw); }
+function hairBack(g, p, hc, R, u, lw){
+const h = p.hair, c = p.hairC;
+if (h === 'long'){ rr(g, -R * 1.12, hc - R * 0.55, R * 2.24, R * 1.95, R * 0.55); paint(g, c, lw); }
+if (h === 'afro'){ circ(g, 0, hc - R * 0.2, R * 1.38, c, lw); }
+}
+function hairFront(g, p, hc, R, u, lw, t){
+const h = p.hair, c = p.hairC;
+if (h === 'bald'){
+g.beginPath(); g.arc(-R * 0.35, hc - R * 0.55, R * 0.22, Math.PI * 1.1, Math.PI * 1.7); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3 * u; g.stroke();
+return;
+}
+const cap = (high) => {
+g.beginPath(); g.moveTo(-R * 1.0, hc - R * 0.1); g.arc(0, hc, R * 1.03, Math.PI, Math.PI * 2); g.lineTo(R * 1.0, hc - R * 0.1);
+g.quadraticCurveTo(R * 0.45, hc - R * (high ? 0.62 : 0.5), 0, hc - R * (high ? 0.42 : 0.3));
+g.quadraticCurveTo(-R * 0.5, hc - R * (high ? 0.7 : 0.58), -R * 1.0, hc - R * 0.1); g.closePath();
+paint(g, c, lw);
+};
+if (h === 'pomp'){ rr(g, -R * 0.78, hc - R * 1.5, R * 1.62, R * 0.85, R * 0.42); paint(g, c, lw); cap(true);
+g.beginPath(); g.arc(R * 0.1, hc - R * 1.12, R * 0.35, Math.PI * 1.15, Math.PI * 1.8); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3 * u; g.stroke(); return; }
+if (h === 'messy' || h === 'spiky'){
+const n = h === 'spiky' ? 7 : 5, hi = h === 'spiky' ? 0.5 : 0.28;
+for (let i = 0; i < n; i++){
+const x = (i - (n - 1) / 2) * (R * 1.7 / (n - 1));
+g.beginPath(); g.moveTo(x - R * 0.22, hc - R * 0.88); g.lineTo(x + (i % 2 ? 1 : -1) * R * 0.08, hc - R * (1.1 + hi + (i % 3) * 0.08)); g.lineTo(x + R * 0.22, hc - R * 0.88); g.closePath(); paint(g, c, lw);
+}
+cap(false); return;
+}
+if (h === 'afro'){
+g.beginPath(); g.moveTo(-R * 0.98, hc - R * 0.2); g.arc(0, hc, R * 1.0, Math.PI, Math.PI * 2); g.lineTo(R * 0.98, hc - R * 0.2);
+g.quadraticCurveTo(0, hc - R * 0.78, -R * 0.98, hc - R * 0.2); g.closePath(); paint(g, c, lw); return;
+}
+cap(false);   // neat, long
+}
+function face(g, p, hc, R, u, lw, o, t){
+const mood = p.mood, acc = p.acc || {};
+const ey = hc + R * 0.05, ex = R * 0.36, lx = (o.lookX || 0) * 2.2 * u;
+if (acc.shades){
+rr(g, -ex - R * 0.3, ey - R * 0.2, R * 0.6, R * 0.38, R * 0.12); paint(g, '#111', lw * 0.8);
+rr(g, ex - R * 0.3, ey - R * 0.2, R * 0.6, R * 0.38, R * 0.12); paint(g, '#111', lw * 0.8);
+g.beginPath(); g.moveTo(-ex + R * 0.3, ey - R * 0.08); g.lineTo(ex - R * 0.3, ey - R * 0.08); g.stroke();
+g.beginPath(); g.moveTo(-ex - R * 0.2, ey - R * 0.1); g.lineTo(-ex - R * 0.08, ey - R * 0.02); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2.5 * u; g.stroke();
+} else {
+const big = mood === 'shock' ? 1.25 : 1, blink = (Math.sin(t * 0.9 + (p.seed || 0)) > 0.985) ? 0.15 : 1;
+[-1, 1].forEach(sd => {
+const dz = mood === 'derp' ? (sd < 0 ? 1.45 : 0.8) : 1, bg2 = big * dz;
+g.beginPath(); g.ellipse(sd * ex, ey, R * 0.22 * bg2, R * 0.27 * bg2 * blink, 0, 0, Math.PI * 2); paint(g, '#fff', lw * 0.8);
+g.beginPath(); g.arc(sd * ex + lx + (mood === 'derp' ? -sd * R * 0.06 : 0), ey + R * 0.03, R * 0.1 * bg2, 0, Math.PI * 2); g.fillStyle = acc.laser ? '#ff2b2b' : INK; g.fill();
+if (mood === 'meh'){   // тяжёлые веки
+g.beginPath(); g.rect(sd * ex - R * 0.3, ey - R * 0.32, R * 0.6, R * 0.3); g.save(); g.clip(); g.fillStyle = p.skin; g.fillRect(sd * ex - R * 0.3, ey - R * 0.32, R * 0.6, R * 0.3); g.restore();
+g.beginPath(); g.moveTo(sd * ex - R * 0.22, ey - R * 0.02); g.lineTo(sd * ex + R * 0.22, ey - R * 0.02); g.lineWidth = lw * 0.9; g.strokeStyle = INK; g.stroke();
+}
+});
+if (acc.glasses){
+[-1, 1].forEach(sd => { g.beginPath(); g.arc(sd * ex, ey, R * 0.3, 0, Math.PI * 2); g.lineWidth = lw * 0.9; g.strokeStyle = INK; g.stroke(); });
+g.beginPath(); g.moveTo(-ex + R * 0.3, ey); g.lineTo(ex - R * 0.3, ey); g.stroke();
+}
+if (acc.monocle){ g.beginPath(); g.arc(ex, ey, R * 0.32, 0, Math.PI * 2); g.lineWidth = lw * 0.9; g.strokeStyle = '#ffd93b'; g.stroke(); g.beginPath(); g.moveTo(ex + R * 0.1, ey + R * 0.3); g.quadraticCurveTo(ex + R * 0.3, ey + R * 0.9, ex + R * 0.1, ey + R * 1.2); g.stroke(); }
+g.lineWidth = lw * 1.1; g.strokeStyle = INK; g.lineCap = 'round';
+[-1, 1].forEach(sd => {
+let y0 = ey - R * 0.42, y1 = ey - R * 0.42;
+if (mood === 'smug' && sd === 1){ y0 -= R * 0.16; y1 -= R * 0.1; }
+if (mood === 'smug' && sd === -1){ y0 += R * 0.06; }
+if (mood === 'shock'){ y0 -= R * 0.12; y1 -= R * 0.12; }
+if (mood === 'cry'){ y0 -= R * 0.12 * -sd; }
+g.beginPath(); g.moveTo(sd * ex - R * 0.2, y0); g.lineTo(sd * ex + R * 0.2, y1); g.stroke();
+});
+}
+const my = hc + R * 0.55;
+g.lineWidth = lw; g.strokeStyle = INK; g.lineCap = 'round';
+if (mood === 'smile' || mood === 'happy'){
+g.beginPath(); g.moveTo(-R * 0.3, my - R * 0.05); g.quadraticCurveTo(0, my + R * 0.38, R * 0.3, my - R * 0.05); g.stroke();
+} else if (mood === 'derp'){
+g.beginPath(); g.ellipse(R * 0.05, my + R * 0.12, R * 0.26, R * 0.2, 0.1, 0, Math.PI); g.closePath(); paint(g, '#7a1d3a', lw * 0.8);
+g.beginPath(); g.ellipse(R * 0.12, my + R * 0.3, R * 0.11, R * 0.14, 0, 0, Math.PI * 2); paint(g, '#ff5a8a', lw * 0.6);
+} else if (mood === 'shock'){
+g.beginPath(); g.ellipse(0, my + R * 0.05, R * 0.14, R * 0.2, 0, 0, Math.PI * 2); paint(g, '#7a1d3a', lw * 0.8);
+} else if (mood === 'cry'){
+g.beginPath(); g.moveTo(-R * 0.28, my + R * 0.18); g.quadraticCurveTo(0, my - R * 0.18, R * 0.28, my + R * 0.18); g.stroke();
+g.strokeStyle = '#3be8ff'; g.lineWidth = lw * 1.4; [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(sd * ex, ey + R * 0.25); g.lineTo(sd * ex + sd * R * 0.12, ey + R * 0.95); g.stroke(); }); g.strokeStyle = INK;
+} else if (mood === 'smug' || mood === 'cool'){
+g.beginPath(); g.moveTo(-R * 0.22, my + R * 0.05); g.quadraticCurveTo(R * 0.1, my + R * 0.1, R * 0.34, my - R * 0.12); g.stroke();
+} else {
+g.beginPath(); g.moveTo(-R * 0.2, my + R * 0.05); g.lineTo(R * 0.2, my + R * 0.05); g.stroke();
+}
+if (acc.beard){
+g.beginPath(); g.moveTo(-R * 0.82, hc + R * 0.25); g.quadraticCurveTo(-R * 0.7, hc + R * 1.05, 0, hc + R * 1.12); g.quadraticCurveTo(R * 0.7, hc + R * 1.05, R * 0.82, hc + R * 0.25);
+g.quadraticCurveTo(R * 0.5, hc + R * 0.6, R * 0.3, hc + R * 0.5); g.lineTo(-R * 0.3, hc + R * 0.5); g.quadraticCurveTo(-R * 0.5, hc + R * 0.6, -R * 0.82, hc + R * 0.25); g.closePath(); paint(g, acc.beard, lw);
+g.beginPath(); g.moveTo(-R * 0.22, my + R * 0.05); g.quadraticCurveTo(R * 0.1, my + R * 0.1, R * 0.34, my - R * 0.12); g.strokeStyle = '#fff'; g.lineWidth = lw * 0.7; g.stroke();
+}
+g.fillStyle = 'rgba(255,90,140,.28)';
+g.beginPath(); g.ellipse(-R * 0.62, hc + R * 0.42, R * 0.16, R * 0.1, 0, 0, Math.PI * 2); g.fill();
+g.beginPath(); g.ellipse(R * 0.62, hc + R * 0.42, R * 0.16, R * 0.1, 0, 0, Math.PI * 2); g.fill();
+}
+function hats(g, p, hc, R, u, lw){
+const a = p.acc || {};
+if (a.cap){
+g.beginPath(); g.moveTo(-R * 1.02, hc - R * 0.12); g.arc(0, hc, R * 1.05, Math.PI, Math.PI * 2); g.lineTo(R * 1.02, hc - R * 0.12); g.closePath(); paint(g, a.cap, lw);
+rr(g, R * 0.15, hc - R * 0.25, R * 1.15, R * 0.22, R * 0.1); paint(g, a.cap, lw);
+}
+if (a.tophat){
+rr(g, -R * 1.0, hc - R * 0.92, R * 2.0, R * 0.2, R * 0.08); paint(g, '#111', lw);
+rr(g, -R * 0.6, hc - R * 1.75, R * 1.2, R * 0.95, R * 0.1); paint(g, '#111', lw);
+g.fillStyle = '#d63a3a'; g.fillRect(-R * 0.6, hc - R * 1.1, R * 1.2, R * 0.16);
+}
+if (a.crown){
+const y = hc - R * 0.95;
+g.beginPath(); g.moveTo(-R * 0.62, y); g.lineTo(-R * 0.7, y - R * 0.62); g.lineTo(-R * 0.32, y - R * 0.3); g.lineTo(0, y - R * 0.75); g.lineTo(R * 0.32, y - R * 0.3); g.lineTo(R * 0.7, y - R * 0.62); g.lineTo(R * 0.62, y); g.closePath(); paint(g, '#ffd93b', lw);
+circ(g, 0, y - R * 0.18, R * 0.09, '#ff4fa3', lw * 0.6);
+}
+}
+function drawPerson(g, cx, baseY, u, p, t, o){
+o = o || {}; const acc = p.acc || {};
+const lw = Math.max(2, 3.2 * u), legH = 50 * u, torsoH = 64 * u, torsoW = 62 * u * (p.wide || 1), R = 46 * u * (p.headS || 1);
+const sq = o.squash || 0, ar = o.arm || 0;
+g.save(); g.translate(cx, baseY);
+if (o.spin) g.rotate(o.spin);
+g.scale(1 + sq * 0.07, 1 - sq * 0.07);
+if (o.alpha != null) g.globalAlpha = o.alpha;
+g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(0, 2 * u, 40 * u * (p.wide || 1), 9 * u, 0, 0, Math.PI * 2); g.fill();
+const bob = (p.noBob ? 0 : Math.sin(t * 3 + (p.seed || 0)) * 2 * u) + (o.lunge ? 0 : 0);
+g.translate(o.lunge || 0, 0);
+const lt = -legH, tt = lt - torsoH, hc = tt - R * 0.8 + bob * 0.6;
+if (p.aura){ const ah = legH + torsoH + R * 2, gr0 = g.createRadialGradient(0, -ah * 0.5, 10 * u, 0, -ah * 0.5, ah * (0.75 + 0.1 * Math.sin(t * 6)));
+gr0.addColorStop(0, 'rgba(182,255,0,' + (0.35 * p.aura) + ')'); gr0.addColorStop(1, 'rgba(182,255,0,0)'); g.fillStyle = gr0; g.beginPath(); g.arc(0, -ah * 0.5, ah, 0, Math.PI * 2); g.fill(); }
+if (acc.glow){
+const gr = g.createRadialGradient(0, hc, R * 0.5, 0, hc, R * 2.3); gr.addColorStop(0, 'rgba(255,230,120,.75)'); gr.addColorStop(1, 'rgba(255,230,120,0)');
+g.fillStyle = gr; g.beginPath(); g.arc(0, hc, R * 2.3, 0, Math.PI * 2); g.fill();
+g.beginPath(); g.arc(0, hc, R * 1.55, 0, Math.PI * 2); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
+}
+[-1, 1].forEach(sd => {
+rr(g, sd * 16 * u - 11 * u, lt, 22 * u, legH - 6 * u, 8 * u); paint(g, p.pants, lw);
+g.beginPath(); g.ellipse(sd * 17 * u + sd * 3 * u, -5 * u, 17 * u, 9 * u, 0, 0, Math.PI * 2); paint(g, p.shoes, lw);
+});
+const sh = tt + 14 * u;
+const hand = (sd, up) => {
+const hx = sd * (torsoW / 2 + 12 * u - up * 8 * u), hy = tt + torsoH * 0.78 - up * torsoH * 0.95;
+g.beginPath(); g.moveTo(sd * (torsoW / 2 - 4 * u), sh); g.lineTo(hx, hy); g.lineWidth = 15 * u; g.strokeStyle = INK; g.lineCap = 'round'; g.stroke();
+g.lineWidth = 9 * u; g.strokeStyle = p.shirt; g.stroke();
+circ(g, hx, hy, 8 * u, p.skin, lw * 0.9);
+return [hx, hy];
+};
+hand(-1, o.armL || 0);
+hairBack(g, p, hc, R, u, lw);
+rr(g, -torsoW / 2, tt, torsoW, torsoH + 8 * u, 18 * u); paint(g, p.shirt, lw);
+if (p.print){
+g.fillStyle = '#ffd93b'; g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rad = (i % 2 ? 6 : 14) * u; g.lineTo(Math.cos(a) * rad, tt + torsoH * 0.5 + Math.sin(a) * rad); } g.closePath(); paint(g, '#ffd93b', lw * 0.6);
+}
+if (acc.scarf){ rr(g, -R * 0.7, tt - 4 * u, R * 1.4, 14 * u, 7 * u); paint(g, acc.scarf, lw); }
+if (acc.chain){
+g.beginPath(); g.moveTo(-14 * u, tt + 2 * u); g.quadraticCurveTo(0, tt + 34 * u, 14 * u, tt + 2 * u); g.lineWidth = 4.5 * u; g.strokeStyle = INK; g.stroke(); g.lineWidth = 2.5 * u; g.strokeStyle = '#ffd93b'; g.stroke();
+circ(g, 0, tt + 24 * u, 6 * u, '#ffd93b', lw * 0.6);
+}
+const [rx, ry] = hand(1, ar);
+if (acc.phone){ g.save(); g.translate(rx, ry - 10 * u); g.rotate(-0.25); rr(g, -8 * u, -14 * u, 16 * u, 26 * u, 3 * u); paint(g, '#222', lw * 0.7); g.fillStyle = '#3be8ff'; g.fillRect(-5.5 * u, -11 * u, 11 * u, 19 * u); g.restore(); }
+circ(g, -R * 0.98, hc + R * 0.1, R * 0.2, p.skin, lw * 0.9); circ(g, R * 0.98, hc + R * 0.1, R * 0.2, p.skin, lw * 0.9);
+{ const jw = p.jaw || 0, bottom = hc + R * (1.0 + 0.2 * jw), half = R * (0.46 + 0.42 * jw);
+g.beginPath(); g.moveTo(-R, hc); g.arc(0, hc, R, Math.PI, Math.PI * 2);
+g.quadraticCurveTo(R * 1.03, bottom - R * 0.12, half, bottom); g.lineTo(-half, bottom); g.quadraticCurveTo(-R * 1.03, bottom - R * 0.12, -R, hc); g.closePath(); paint(g, p.skin, lw);
+if (jw > 0.6){ g.beginPath(); g.moveTo(0, bottom - R * 0.22); g.lineTo(0, bottom - R * 0.1); g.lineWidth = lw * 0.7; g.strokeStyle = 'rgba(26,11,46,.55)'; g.stroke(); } }
+hairFront(g, p, hc, R, u, lw, t);
+face(g, p, hc, R, u, lw, o, t);
+hats(g, p, hc, R, u, lw);
+g.restore();
+return hc;
+}
+function heroSpec(){
+const L = S.look;
+const acc = {};
+if (L.shades) acc.shades = 1; if (L.chain) acc.chain = 1; if (L.crown){ acc.crown = 1; acc.glow = 1; }
+let hair = 'messy', hairC = '#6b4a2f';
+if (L.comb) hair = 'neat'; if (L.gel){ hair = 'pomp'; hairC = '#2b1b3a'; }
+const jaw = 0 + (L.comb ? 0.5 : 0) + (L.gel ? 0.2 : 0) + (L.shades ? 0.15 : 0) + (L.crown ? 0.15 : 0);
+const n = Object.keys(L).length;
+return { skin: L.wash ? '#ffd9b8' : '#e2b48c', hair, hairC, headS: 1.2, jaw,
+shirt: L.tee ? '#ff2bd6' : '#8e8e9a', print: !!L.tee, pants: '#3a4a8a', shoes: L.kicks ? '#00f0ff' : '#d4d4d4',
+mood: L.shades ? 'cool' : (L.wash ? 'smile' : 'meh'), acc, seed: 1, aura: n >= 5 ? Math.min(1.6, (n - 4) * 0.5) : 0 };
+}
+const Sound = {
+ctx:null, muted:false,
+unlock(){ try { if (!this.ctx){ const C = window.AudioContext || window.webkitAudioContext; if (C) this.ctx = new C(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch(e){} try { Music.start(); } catch(e){} },
+setSystemMuted(m){ this.muted = m; try { if (this.ctx){ m ? this.ctx.suspend() : this.ctx.resume(); } } catch(e){} try { Music.sync(); } catch(e){} },
+tone(f, d, type, vol, slide){
+if (!M || !M.sound || this.muted || !this.ctx) return;
+try {
+const c = this.ctx, o = c.createOscillator(), a = c.createGain(), t = c.currentTime;
+o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + d);
+a.gain.setValueAtTime(vol || 0.05, t); a.gain.exponentialRampToValueAtTime(0.0001, t + d);
+o.connect(a); a.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+} catch(e){}
+},
+click(){ this.tone(420 + Math.random() * 120, 0.07, 'triangle', 0.06, 1.5); },
+buy(){ this.tone(520, 0.08, 'square', 0.05); setTimeout(() => this.tone(780, 0.12, 'square', 0.05), 70); },
+no(){ this.tone(160, 0.12, 'sawtooth', 0.04); },
+win(){ [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'square', 0.06), i * 90)); },
+hit(){ this.tone(220, 0.25, 'sawtooth', 0.09, 0.3); },
+gold(){ [880, 1175, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 0.1, 'triangle', 0.06), i * 60)); }
+};
+const Music = {
+started:false, el:null, useFile:false, timer:null, step:0, next:0, noise:null, master:null,
+BPM:140,
+CH:[ [110, 220, 261.63, 329.63], [87.31, 174.61, 220, 261.63], [130.81, 261.63, 329.63, 392], [98, 196, 246.94, 293.66] ],   // Am F C G
+LEAD:[ 659.25,0,783.99,0,880,783.99,0,659.25,   587.33,0,659.25,0,783.99,659.25,587.33,0,
+523.25,0,659.25,0,783.99,0,880,0,          783.99,0,587.33,0,659.25,0,0,0 ],
+start(){
+if (this.started || !Sound.ctx) return; this.started = true;
+try {
+const a = new Audio('audio/mogu.mp3'); a.loop = true; a.volume = 0.5; a.preload = 'auto';
+a.addEventListener('error', () => { if (!this.useFile) this.startSynth(); });
+a.addEventListener('canplay', () => { if (!this.useFile){ this.useFile = true; this.el = a; this.sync(); } });
+a.load();
+setTimeout(() => { if (!this.useFile && !this.timer) this.startSynth(); }, 1500);
+} catch(e){ this.startSynth(); }
+},
+startSynth(){
+if (this.timer || !Sound.ctx) return; const c = Sound.ctx;
+this.master = c.createGain(); this.master.gain.value = 0.9; this.master.connect(c.destination);
+const len = c.sampleRate * 0.5, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; this.noise = buf;
+this.next = c.currentTime + 0.1; this.step = 0;
+this.timer = setInterval(() => this.schedule(), 90);
+},
+on(){ return M && M.sound && !Sound.muted; },
+sync(){
+if (this.el){ if (this.on()) this.el.play().catch(() => {}); else this.el.pause(); }
+},
+osc(t, f, dur, type, vol, slide){
+const c = Sound.ctx, o = c.createOscillator(), g = c.createGain();
+o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + dur);
+g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+},
+hit(t, dur, vol, hp){
+const c = Sound.ctx, s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = hp;
+g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur + 0.02);
+},
+schedule(){
+const c = Sound.ctx; if (!c || c.state !== 'running') return;
+const sixteenth = 60 / this.BPM / 4;
+while (this.next < c.currentTime + 0.3){
+const st = this.step % 64, bar = (st >> 4) & 3, p = st & 15, t = this.next;
+if (this.on()){
+const ch = this.CH[bar];
+if (p % 4 === 0) this.osc(t, 150, 0.22, 'sine', 0.16, 0.25);                 // бочка
+if (p === 4 || p === 12) this.hit(t, 0.14, 0.09, 1500);                       // клэп
+if (p % 2 === 0) this.hit(t, 0.04, 0.035, 7000);                              // хэт
+if ([0, 3, 6, 8, 11, 14].indexOf(p) >= 0) this.osc(t, ch[0], sixteenth * 1.6, 'sawtooth', 0.07);   // бас
+const lf = this.LEAD[((bar * 8) + (p >> 1)) % 32];
+if (p % 2 === 0 && lf) this.osc(t, lf, sixteenth * 1.8, 'square', 0.035);     // мелодия
+if (p === 0) [1, 2, 3].forEach(i => this.osc(t, ch[i], sixteenth * 7, 'triangle', 0.025));          // аккорд
+}
+this.next += sixteenth; this.step++;
+}
+}
+};
+const cv = $('cv'), g = cv.getContext('2d');
+const rivCv = $('rivCv'), rg = rivCv.getContext('2d');
+const duelCv = $('duelCv'), dg = duelCv.getContext('2d');
+const view = { dpr:1, scale:1, LW:360, LH:300, bg:null };
+let anim = { sq:0, r:0, l:0, side:0 };
+let floats = [], sparks = [];
+let time = 0;
+function resize(){
+const r = cv.getBoundingClientRect(); if (!r.width) return;
+view.dpr = Math.min(2, window.devicePixelRatio || 1);
+cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr);
+view.scale = r.width / 360; view.LW = 360; view.LH = r.height / view.scale;
+buildBg();
+}
+let scanPat = null, floaters = [], shake = 0;
+const FLOAT_CH = ['💀','🗿','🔥','😭','✨','🤯','💅','👁️','🧠','⚡'];
+function buildBg(){
+const p = document.createElement('canvas'); const d = view.dpr; p.width = 2; p.height = Math.max(3, Math.round(3 * d));
+const x = p.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, 0, 2, Math.max(1, Math.round(d)));
+scanPat = g.createPattern(p, 'repeat');
+if (!floaters.length) for (let i = 0; i < 11; i++) floaters.push({ x:Math.random() * 360, y:Math.random() * 400, s:14 + Math.random() * 16, v:10 + Math.random() * 22, ch:FLOAT_CH[i % FLOAT_CH.length], ph:Math.random() * 6 });
+}
+function paintRays(x, W, H, t, cx, cy){
+const hue = (t * 40) % 360;
+const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'hsl(' + hue + ',85%,22%)'); gr.addColorStop(1, 'hsl(' + ((hue + 70) % 360) + ',95%,42%)');
+x.fillStyle = gr; x.fillRect(0, 0, W, H);
+x.save(); x.translate(cx, cy); x.rotate(t * 0.3); const R = Math.max(W, H) * 1.5, n = 16;
+x.fillStyle = 'hsla(' + ((hue + 160) % 360) + ',100%,72%,.17)';
+for (let i = 0; i < n; i += 2){ const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a0) * R, Math.sin(a0) * R); x.lineTo(Math.cos(a1) * R, Math.sin(a1) * R); x.closePath(); x.fill(); }
+x.restore();
+}
+function heroU(){ return Math.min(1.3, (view.LH - 52) * 0.8 / 215); }
+function addFloat(x, y, txt, col){ floats.push({ x, y, t:0, txt, col:col || '#fff200' }); if (floats.length > 40) floats.shift(); }
+function addSparks(x, y, n, cols){
+for (let i = 0; i < n; i++){
+const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 110;
+sparks.push({ x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:0, life:.5 + Math.random() * .5, c:(cols || ['#fff200','#ff4fa3','#3be8ff'])[i % 3] });
+}
+if (sparks.length > 120) sparks.splice(0, sparks.length - 120);
+}
+const ENT = ['mirror','photo','subs','stylist','barber','ads','collab','fame'];
+function drawScene(dt){
+g.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, 0, 0);
+const W = view.LW, H = view.LH;
+paintRays(g, W, H, time, W / 2, H * 0.45);
+g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = 0.55;
+floaters.forEach(f => { f.y -= f.v * dt; if (f.y < -20){ f.y = H + 20; f.x = Math.random() * W; } g.font = f.s + 'px sans-serif'; g.fillText(f.ch, f.x + Math.sin(time * 1.5 + f.ph) * 10, f.y); });
+g.globalAlpha = 1;
+g.fillStyle = '#12001f'; g.fillRect(0, H - 36, W, 40); g.fillStyle = '#ff2bd6'; g.fillRect(0, H - 36, W, 4);
+g.fillStyle = '#b6ff00'; for (let i = -40; i < W + 40; i += 40) g.fillRect(((i + time * 40) % (W + 80)) - 20, H - 16, 22, 4);
+shake = Math.max(0, shake - dt * 5);
+const sx = (Math.random() - .5) * 8 * shake, sy = (Math.random() - .5) * 8 * shake, zm = 1 + anim.sq * 0.04;
+g.save(); g.translate(W / 2 + sx, H / 2 + sy); g.scale(zm, zm); g.translate(-W / 2, -H / 2);
+anim.sq = Math.max(0, anim.sq - dt * 6); anim.r = Math.max(0, anim.r - dt * 5); anim.l = Math.max(0, anim.l - dt * 5);
+const u = heroU(), hs = heroSpec();
+drawPerson(g, view.LW / 2, view.LH - 24, u, hs, time, { squash:anim.sq, arm:anim.r, armL:anim.l });
+g.restore();
+g.font = '15px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+let ex = 8;
+HELP.forEach(h => { const n = S.help[h.id] || 0; if (n){ g.fillText(h.ic, ex, view.LH - 11); g.fillStyle = '#fff'; g.font = 'bold 10px sans-serif'; g.fillText('' + n, ex + 17, view.LH - 8); g.font = '15px sans-serif'; ex += 17 + (String(n).length * 6) + 8; } });
+sparks = sparks.filter(p => (p.t += dt) < p.life);
+sparks.forEach(p => { p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = 1 - p.t / p.life; g.fillStyle = p.c; g.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); });
+g.globalAlpha = 1;
+floats = floats.filter(f => (f.t += dt) < 0.9);
+g.textAlign = 'center'; g.font = '900 20px Impact,"Arial Black",sans-serif'; g.lineWidth = 4; g.strokeStyle = INK;
+floats.forEach(f => { g.globalAlpha = 1 - f.t / 0.9; g.strokeText(f.txt, f.x, f.y - f.t * 60); g.fillStyle = f.col; g.fillText(f.txt, f.x, f.y - f.t * 60); });
+g.globalAlpha = 1;
+g.setTransform(1, 0, 0, 1, 0, 0);
+if (scanPat){ g.fillStyle = scanPat; g.fillRect(0, 0, cv.width, cv.height); }
+const vg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.35, cv.width / 2, cv.height / 2, cv.height * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
+}
+let rivDrawn = -2;
+function rivalSpec(i){ return Object.assign({ noBob:true, seed:i * 2.1 }, RIVALS[i].spec); }
+function drawRivalCard(){
+if (rivDrawn === S.rival) return; rivDrawn = S.rival;
+rg.setTransform(2, 0, 0, 2, 0, 0); rg.clearRect(0, 0, 54, 66);
+if (S.rival >= RIVALS.length){ rg.font = '38px sans-serif'; rg.textAlign = 'center'; rg.textBaseline = 'middle'; rg.fillText('🏆', 27, 34); return; }
+const r = RIVALS[S.rival]; drawPerson(rg, 27, 62, 0.25 * (r.scale || 1), rivalSpec(S.rival), 0, {});
+}
+function refreshRival(){
+const nm = $('rivName'), say = $('rivSay'), bar = $('bar').firstElementChild, btn = $('duelBtn');
+if (S.rival >= RIVALS.length){
+nm.textContent = 'Все соперники могнуты!'; say.textContent = 'Начни новый сезон: +50% к ауре навсегда'; bar.style.width = '100%';
+btn.style.display = 'block'; btn.textContent = 'НОВЫЙ СЕЗОН'; return;
+}
+const r = RIVALS[S.rival], need = thrOf(S.rival), p = clamp(S.total / need, 0, 1);
+nm.textContent = (S.rival + 1) + '/' + RIVALS.length + ' · ' + r.n; say.textContent = '«' + r.say + '» · цель ' + fmt(need);
+bar.style.width = (p * 100).toFixed(1) + '%';
+btn.style.display = p >= 1 ? 'block' : 'none'; btn.textContent = 'МОГНУТЬ!';
+}
+const rows = {};
+function mkRow(parent, key, ic, n, d, onBuy){
+const el = document.createElement('div'); el.className = 'row';
+el.innerHTML = '<div class="ic">' + ic + '</div><div class="tx"><div class="nm"></div><div class="ds">' + d + '</div></div><button class="buy"></button>';
+el.querySelector('.nm').innerHTML = n;
+el.querySelector('.buy').addEventListener('click', onBuy);
+parent.appendChild(el); rows[key] = { el, nm:el.querySelector('.nm'), btn:el.querySelector('.buy'), base:n };
+}
+function buildShop(){
+const tl = $('tab-look'), th = $('tab-help'), ta = $('tab-ach');
+tl.innerHTML = '<div class="sec">Прокачай образ — каждый предмет виден на герое</div>';
+th.innerHTML = '<div class="sec">Помощники копят ауру, пока ты не тапаешь</div>';
+ta.innerHTML = '';
+LOOK.forEach(u => mkRow(tl, 'L' + u.id, u.ic, u.n, u.d + ' · <b>+' + fmt(u.add) + '</b> за тап', () => buyLook(u)));
+HELP.forEach(u => mkRow(th, 'H' + u.id, u.ic, u.n, u.d + ' · <b>+' + fmt(u.ps) + '</b>/с', () => buyHelp(u)));
+ACHS.forEach(a => { const el = document.createElement('div'); el.className = 'row ach'; el.id = 'a_' + a.id; el.innerHTML = '<div class="ic">' + a.ic + '</div><div class="tx"><div class="nm">' + a.n + '</div><div class="ds">' + a.d + '</div></div>'; ta.appendChild(el); });
+}
+function refreshShop(){
+LOOK.forEach(u => {
+const r = rows['L' + u.id], own = !!S.look[u.id];
+r.el.classList.toggle('done', own); r.el.classList.toggle('lock', !own && S.total < u.cost * 0.35);
+r.btn.textContent = own ? 'надето' : fmt(u.cost); r.btn.classList.toggle('no', own || S.money < u.cost);
+});
+HELP.forEach(u => {
+const r = rows['H' + u.id], n = S.help[u.id] || 0, c = helpCost(u);
+r.el.classList.toggle('lock', !n && S.total < u.cost * 0.35);
+r.nm.innerHTML = r.base + (n ? ' <span class="cnt">×' + n + '</span>' : '');
+r.btn.textContent = fmt(c); r.btn.classList.toggle('no', S.money < c);
+});
+ACHS.forEach(a => $('a_' + a.id).classList.toggle('got', M.ach.indexOf(a.id) >= 0));
+}
+function refreshTop(){
+$('aura').textContent = fmt(S.money);
+$('rate').textContent = '+' + fmt(perSec()) + '/с · тап +' + fmt(clickPower());
+const b = $('buff');
+if (buffMult() > 1){ b.style.display = 'block'; b.textContent = '🔥 ×' + CONFIG.buffMult + ' · ' + Math.ceil((S.buffUntil - Date.now()) / 1000) + ' с'; } else b.style.display = 'none';
+}
+function refreshAll(){ refreshTop(); refreshShop(); refreshRival(); drawRivalCard(); }
+function toast(html){
+const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; const tt = $('toasts'); tt.appendChild(d); while (tt.children.length > 2) tt.firstChild.remove(); setTimeout(() => d.remove(), 2600);
+}
+let modalOpen = false;
+function openModal(cfg){
+modalOpen = true; let h = '<h2>' + cfg.title + '</h2>';
+if (cfg.sub) h += '<div class="sub">' + cfg.sub + '</div>'; if (cfg.text) h += '<p>' + cfg.text + '</p>';
+$('modalBox').innerHTML = h;
+(cfg.buttons || []).forEach(o => { const b = document.createElement('button'); b.className = 'btn' + (o.cls ? ' ' + o.cls : ''); b.textContent = o.label; b.addEventListener('click', o.fn); $('modalBox').appendChild(b); });
+$('modalOv').classList.remove('hide');
+}
+function closeModal(){ modalOpen = false; $('modalOv').classList.add('hide'); $('modalBox').innerHTML = ''; }
+const WORDS = ['АУРА','СИГМА','МОГ','РИЗЗ','ЛЮТО','БАЗА','💀','🗿','ЖЕСТЬ','ТОП'];
+function doClick(x, y){
+const p = clickPower(); earn(p);
+S.clicks++; M.clicksAll++;
+anim.sq = 1; anim.side = !anim.side; if (anim.side) anim.r = 1; else anim.l = 1;
+shake = Math.min(1, shake + 0.35);
+addFloat(x, y, '+' + fmt(p)); if (Math.random() < 0.22) addFloat(x + (Math.random() - .5) * 90, y - 26, WORDS[(Math.random() * WORDS.length) | 0], '#00f0ff');
+addSparks(x, y, 5);
+Sound.click();
+if (S.clicks === 6) $('hint').style.display = 'none';
+refreshTop();
+}
+function buyLook(u){
+if (S.look[u.id]) return;
+if (S.money < u.cost){ Sound.no(); return; }
+S.money -= u.cost; S.look[u.id] = 1; Sound.buy(); anim.sq = 1;
+addSparks(view.LW / 2, view.LH * 0.4, 18); toast('✨ ' + u.n + ' — образ обновлён');
+refreshAll(); saveGame();
+}
+function buyHelp(u){
+const c = helpCost(u);
+if (S.money < c){ Sound.no(); return; }
+S.money -= c; S.help[u.id] = (S.help[u.id] || 0) + 1; Sound.buy();
+refreshAll(); saveGame();
+}
+function checkAch(){
+ACHS.forEach(a => { if (M.ach.indexOf(a.id) < 0 && a.t()){ M.ach.push(a.id); toast('🏆 Награда: <b>' + a.n + '</b>'); Sound.win(); refreshShop(); } });
+}
+let goldTimer = 0, goldNext = 0, goldHide = 0;
+function scheduleGold(){ goldNext = Date.now() + (CONFIG.goldMinSec + Math.random() * (CONFIG.goldMaxSec - CONFIG.goldMinSec)) * 1000; }
+function showGold(){
+const st = $('stage'), gb = $('gold'), w = st.clientWidth, h = st.clientHeight;
+gb.style.left = (10 + Math.random() * (w - 84)) + 'px'; gb.style.top = (50 + Math.random() * (h - 130)) + 'px'; gb.style.display = 'block';
+goldHide = Date.now() + CONFIG.goldLifeSec * 1000;
+}
+$('gold').addEventListener('click', e => {
+e.stopPropagation(); $('gold').style.display = 'none'; goldHide = 0; scheduleGold();
+const bonus = Math.max(50, perSec() * 30, clickPower() * 20); earn(bonus);
+S.buffUntil = Date.now() + CONFIG.buffSec * 1000; M.golds++;
+Sound.gold(); addSparks(view.LW / 2, view.LH * 0.4, 30);
+toast('✨ Золотой лайк! <b>+' + fmt(bonus) + '</b> и ×' + CONFIG.buffMult + ' на ' + CONFIG.buffSec + ' с');
+refreshAll(); saveGame();
+});
+let duel = null;
+function openDuel(){
+if (S.rival >= RIVALS.length){ openFinale(); return; }
+if (S.total < thrOf(S.rival)) return;
+duel = { i:S.rival, pos:0, dir:1, speed:1.15 + S.rival * 0.07, phase:'aim', ht:0, grade:'' };
+$('duelTxt').textContent = 'Жми, когда стрелка в зелёной зоне!'; $('duelTxt').style.color = '';
+$('duelHit').style.display = 'block'; $('duelOv').classList.remove('hide'); Sound.unlock();
+}
+$('duelBtn').addEventListener('click', openDuel);
+$('duelHit').addEventListener('click', () => {
+if (!duel || duel.phase !== 'aim') return;
+const err = Math.abs(duel.pos - 0.5);
+duel.grade = err < 0.1 ? 'perfect' : err < 0.25 ? 'good' : 'ok';
+duel.phase = 'hit'; duel.ht = 0; $('duelHit').style.display = 'none';
+$('duelTxt').textContent = duel.grade === 'perfect' ? 'ИДЕАЛЬНО! ×2' : duel.grade === 'good' ? 'Отлично! ×1,5' : 'Засчитано!';
+$('duelTxt').style.color = duel.grade === 'perfect' ? '#4cf08a' : '#fff200';
+Sound.hit();
+});
+function finishDuel(){
+const i = duel.i, r = RIVALS[i], base = thrOf(i) * 0.15, k = duel.grade === 'perfect' ? 2 : duel.grade === 'good' ? 1.5 : 1;
+const reward = base * k; earn(reward);
+S.rival = i + 1; M.duels++; if (duel.grade === 'perfect') M.perfects++;
+$('duelOv').classList.add('hide'); const grade = duel.grade; duel = null;
+Sound.win(); saveGame(); refreshAll(); checkAch();
+lastWin = { i, reward };
+if (S.rival >= RIVALS.length){ openFinale(true); return; }
+openModal({
+title:'🥊 МОГНУЛ!', sub:r.n + ' повержен' + (grade === 'perfect' ? ' · идеальный удар' : ''),
+text:'«' + LOSE_LINES[i % LOSE_LINES.length] + '» — сказал ' + r.n + '. Награда: <b>+' + fmt(reward) + ' ауры</b>. Следующий: <b>' + RIVALS[S.rival].n + '</b>.',
+buttons:[ { label:'Дальше!', cls:'good', fn: closeModal }, { label:'📣 Поделиться победой', cls:'ghost', fn: () => Vk.share('win') } ]
+});
+}
+let lastWin = null;
+function openFinale(fresh){
+openModal({
+title:'👑 ТЫ — ГЛАВНЫЙ МОГ', sub:'Все 10 соперников могнуты',
+text:'Аура за сезон: <b>' + fmt(S.total) + '</b>. Можешь начать новый сезон: сброс прогресса, но <b>+50% к ауре навсегда</b> (сейчас ×' + seasonMult().toFixed(1).replace('.', ',') + ').',
+buttons:[ { label:'🔁 Новый сезон', cls:'good', fn: () => { newSeason(); } }, { label:'📣 Поделиться финалом', cls:'ghost', fn: () => Vk.share('finale') }, { label:'Остаться', cls:'ghost', fn: closeModal } ]
+});
+}
+function newSeason(){
+M.seasons++; S = newRun(); rivDrawn = -2; closeModal(); refreshAll(); saveGame(); checkAch();
+toast('🔁 Сезон ' + (M.seasons + 1) + ': аура ×' + seasonMult().toFixed(1).replace('.', ','));
+}
+function drawDuel(dt){
+const d = duel; if (!d) return;
+dg.setTransform(2, 0, 0, 2, 0, 0);
+paintRays(dg, 360, 260, time, 180, 130);
+dg.fillStyle = '#12001f'; dg.fillRect(0, 222, 360, 40); dg.fillStyle = '#ff2bd6'; dg.fillRect(0, 222, 360, 4);
+const r = RIVALS[d.i], rs = Object.assign({}, rivalSpec(d.i), { noBob:false });
+const ru = 0.78 * (r.scale || 1), hu = 0.78;
+if (d.phase === 'aim'){
+d.pos += d.dir * d.speed * dt; if (d.pos > 1){ d.pos = 1; d.dir = -1; } if (d.pos < 0){ d.pos = 0; d.dir = 1; }
+$('needle').style.left = (d.pos * 100) + '%';
+} else d.ht += dt;
+const ht = d.ht;
+const lunge = d.phase === 'hit' ? Math.sin(clamp(ht / 0.45, 0, 1) * Math.PI) * 90 : 0;
+drawPerson(dg, 95, 232, hu, Object.assign(heroSpec(), { noBob:false }), time, { lunge, arm: d.phase === 'hit' ? 1 : 0, lookX:1 });
+let ro = { lookX:-1 };
+if (d.phase === 'hit' && ht > 0.3){ const k = clamp((ht - 0.3) / 0.9, 0, 1); ro = { spin:k * 6.5, lunge:k * 180, alpha:1 - k * 0.9, lookX:0 }; rs.mood = 'shock'; }
+if (d.phase === 'hit' && ht > 0.9) rs.mood = 'cry';
+drawPerson(dg, 265, 232, ru, rs, time, ro);
+if (d.phase === 'hit' && ht > 0.12 && ht < 1.3){
+dg.save(); dg.translate(180, 52); const s = 1 + Math.sin(clamp((ht - 0.12) / 0.2, 0, 1) * Math.PI) * 0.12;
+dg.scale(s, s); rr(dg, -96, -22, 192, 44, 16); paint(dg, '#fff', 3); dg.fillStyle = INK; dg.font = '900 20px Impact,"Arial Black",sans-serif'; dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillText('Я ТЕБЯ МОГНУ!', 0, 1); dg.restore();
+}
+if (d.phase === 'hit' && ht > 0.28 && ht < 0.5){ dg.fillStyle = 'rgba(255,255,255,' + (0.8 - (ht - 0.28) * 3.5) + ')'; dg.fillRect(0, 0, 360, 260); }
+if (d.phase === 'hit' && ht > 0.3 && ht < 0.9){ dg.font = '48px sans-serif'; dg.textAlign = 'center'; dg.textBaseline = 'middle'; dg.fillText('💀', 235, 150); dg.fillText('🗿', 318, 70); }
+if (d.phase === 'hit' && ht > 1.6) finishDuel();
+}
+let lastTick = Date.now(), saveCnt = 0;
+function tick(){
+const now = Date.now(); let dt = (now - lastTick) / 1000; lastTick = now;
+if (dt > 5) dt = 0.25;
+const ps = perSec(); if (ps > 0) earn(ps * dt);
+S.playedMs += dt * 1000;
+if (!goldHide && goldNext && now >= goldNext && !modalOpen && !duel) showGold();
+if (goldHide && now > goldHide){ $('gold').style.display = 'none'; goldHide = 0; scheduleGold(); }
+refreshTop(); refreshShop(); refreshRival();
+checkAch();
+saveCnt += dt; if (saveCnt >= CONFIG.autosaveSec){ saveCnt = 0; saveGame(); }
+}
+function applyOffline(){
+const now = Date.now(), away = (now - (S.lastSeen || now)) / 1000; S.lastSeen = now;
+if (away < CONFIG.offlineMinSec) return;
+const gain = perSec() * Math.min(away, CONFIG.offlineCapSec) * CONFIG.offlineEff;
+if (!(gain > 0)) return;
+earn(gain); refreshAll(); saveGame();
+openModal({ title:'💤 Пока тебя не было', sub:'Отсутствие: ' + Math.round(away / 60) + ' мин', text:'Помощники копили ауру: <b>+' + fmt(gain) + '</b>.',
+buttons:[{ label:'Забрать', cls:'good', fn: closeModal }] });
+}
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+['look','help','ach'].forEach(k => $('tab-' + k).classList.toggle('on', k === b.dataset.t));
+}));
+$('btnSound').addEventListener('click', () => { M.sound = !M.sound; $('btnSound').textContent = M.sound ? '🔊' : '🔇'; Sound.unlock(); Music.sync(); Sound.click(); saveGame(); });
+$('btnMenu').addEventListener('click', () => {
+const st = '<div class="stats"><div><span>Тапов за сезон</span>' + fmt(S.clicks) + '</div><div><span>Побед</span>' + M.duels + '</div><div><span>Сезон</span>' + (M.seasons + 1) + '</div><div><span>Рекорд ауры</span>' + fmt(M.bestTotal) + '</div></div>';
+const btns = [{ label:'Продолжить', cls:'good', fn: closeModal }];
+if (Vk.inVk){ btns.push({ label:'👥 Позвать друзей', cls:'ghost', fn: () => { closeModal(); Vk.invite(); } }, { label:'⭐ Добавить в избранное', cls:'ghost', fn: () => { closeModal(); Vk.favorite(); } }, { label:'🏆 Рейтинг друзей', cls:'ghost', fn: () => { closeModal(); Vk.rating(); } }); }
+btns.push({ label:'Стереть весь прогресс', cls:'danger', fn: () => openModal({ title:'Стереть всё?', text:'Прогресс, сезоны и награды удалятся. Это нельзя отменить.',
+buttons:[ { label:'Стереть', cls:'danger', fn: () => { S = newRun(); M = newMeta(); rivDrawn = -2; $('hint').style.display = ''; closeModal(); refreshAll(); saveGame(); Vk.flush(true); } }, { label:'Отмена', cls:'ghost', fn: closeModal } ] }) });
+openModal({ title:'Я ТЕБЯ МОГНУ', sub:'Кликер «перемогай»', text:'Тапай по герою, качай образ, зови помощников и могни всех соперников.' + st, buttons:btns });
+});
+const Vk = {
+APP_ID:0, inVk:false, _saveT:null, _dirty:false, _lastPush:0, KEY:'mogu_v1',
+detect(){
+try {
+const q = new URLSearchParams(location.search), id = parseInt(q.get('vk_app_id'), 10);
+if (id) Vk.APP_ID = id;
+Vk.inVk = !!(q.get('vk_app_id') || q.get('vk_user_id')) && !!(window.vkBridge && typeof window.vkBridge.send === 'function');
+} catch(e){ Vk.inVk = false; }
+return Vk.inVk;
+},
+init(){
+if (!Vk.inVk) return;
+try { window.vkBridge.send('VKWebAppInit').catch(() => {}); } catch(e){}
+},
+appUrl(){ const id = Vk.APP_ID || CONFIG.VK_APP_ID; return id ? 'https://vk.com/app' + id : location.href.split('?')[0]; },
+send(m, p){ return Vk.inVk ? window.vkBridge.send(m, p || {}) : Promise.reject(new Error('not in VK')); },
+invite(){ Vk.send('VKWebAppShowInviteBox', { requestKey:'invite' }).then(() => toast('👥 Приглашения отправлены')).catch(() => {}); },
+favorite(){ Vk.send('VKWebAppAddToFavorites').then(() => toast('⭐ Игра в избранном')).catch(() => toast('Не удалось добавить в избранное')); },
+rating(){ Vk.send('VKWebAppShowLeaderBoardBox', { user_result: Math.floor(M.bestTotal || 0) }).catch(() => toast('Рейтинг друзей пока недоступен')); },
+shareText(kind){
+if (kind === 'finale') return 'Я стал ГЛАВНЫМ МОГОМ и могнул всех соперников! Моя аура — ' + fmt(S.total) + '. Сможешь так же? Играй: «Я ТЕБЯ МОГНУ»';
+const r = RIVALS[(lastWin ? lastWin.i : Math.max(0, S.rival - 1))];
+return 'Я могнул соперника «' + r.n + '»! Моя аура — ' + fmt(S.total) + '. Сможешь так же? Играй: «Я ТЕБЯ МОГНУ»';
+},
+makeStoryImage(kind){
+const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+paintRays(x, W, H, 3.2, W / 2, H * 0.6);
+x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = INK; x.font = '900 118px Impact,"Arial Black",sans-serif'; x.fillStyle = '#fff200';
+x.strokeText('Я ТЕБЯ МОГНУ', W / 2, 230); x.fillText('Я ТЕБЯ МОГНУ', W / 2, 230);
+const i = kind === 'finale' ? RIVALS.length - 1 : (lastWin ? lastWin.i : 0);
+drawPerson(x, 330, 1300, 4.2, Object.assign(heroSpec(), { noBob:true }), 0, { arm:1, lunge:60 });
+drawPerson(x, 790, 1300, 2.6 * (RIVALS[i].scale || 1), Object.assign(rivalSpec(i), { mood:'cry' }), 0, { spin:0.35, alpha:0.95 });
+x.save(); x.translate(W / 2, 520); x.rotate(-0.05); rr(x, -330, -70, 660, 140, 40); paint(x, '#fff', 10); x.fillStyle = INK; x.font = '900 70px Impact,"Arial Black",sans-serif'; x.textBaseline = 'middle'; x.fillText('Я ТЕБЯ МОГНУ!', 0, 4); x.restore();
+x.textBaseline = 'alphabetic'; x.font = '900 72px Impact,"Arial Black",sans-serif'; x.lineWidth = 14; x.strokeStyle = INK; x.fillStyle = '#fff';
+const l1 = kind === 'finale' ? 'ГЛАВНЫЙ МОГ!' : 'Могнул: ' + RIVALS[i].n, l2 = 'Аура: ' + fmt(S.total);
+x.strokeText(l1, W / 2, 1530); x.fillText(l1, W / 2, 1530); x.strokeText(l2, W / 2, 1620); x.fillStyle = '#fff200'; x.fillText(l2, W / 2, 1620);
+x.font = '900 60px Impact,"Arial Black",sans-serif'; x.fillStyle = '#fff'; x.strokeText('Сможешь так же? Играй в ВК!', W / 2, 1780); x.fillText('Сможешь так же? Играй в ВК!', W / 2, 1780);
+return c.toDataURL('image/jpeg', 0.85);
+},
+share(kind){
+const text = Vk.shareText(kind), url = Vk.appUrl();
+if (Vk.inVk){
+let img = null; try { img = Vk.makeStoryImage(kind); } catch(e){}
+const wall = () => Vk.send('VKWebAppShowWallPostBox', { message:text, attachments:url }).catch(() => toast('Не удалось открыть публикацию'));
+if (img) Vk.send('VKWebAppShowStoryBox', { background_type:'image', blob:img, attachment:{ text:'open', type:'url', url } }).catch(wall); else wall();
+return;
+}
+if (navigator.share){ navigator.share({ title:'Я ТЕБЯ МОГНУ', text, url }).catch(() => {}); return; }
+try { navigator.clipboard.writeText(text + ' ' + url).then(() => toast('📋 Текст скопирован — отправь другу')); } catch(e){ toast(text); }
+},
+queueSave(){ if (!Vk.inVk) return; Vk._dirty = true; if (Vk._saveT) return; Vk._saveT = setTimeout(() => { Vk._saveT = null; Vk.flush(); }, Math.max(0, 20000 - (Date.now() - Vk._lastPush))); },
+flush(force){
+if (!Vk.inVk || !S || !M || (!Vk._dirty && !force)) return;
+Vk._dirty = false; Vk._lastPush = Date.now();
+try { const v = JSON.stringify({ t:S.lastSeen || Date.now(), s:S, m:M }); if (v.length > 4000) return; Vk.send('VKWebAppStorageSet', { key:Vk.KEY, value:v }).catch(() => {}); } catch(e){}
+},
+load(){
+if (!Vk.inVk) return Promise.resolve();
+const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+return Promise.race([Vk.send('VKWebAppStorageGet', { keys:[Vk.KEY] }), timeout]).then(res => {
+const row = res && res.keys && res.keys[0]; if (!row || !row.value) return;
+let c; try { c = JSON.parse(row.value); } catch(e){ return; }
+if (!c || !c.s || !c.m) return;
+const uni = (a, b) => Array.from(new Set((a || []).concat(b || [])));
+M.ach = uni(M.ach, c.m.ach);
+['seasons','duels','perfects','golds','clicksAll','bestTotal'].forEach(k => { M[k] = Math.max(M[k] || 0, c.m[k] || 0); });
+if (c.m.daily && c.m.daily.last > (M.daily.last || '')) M.daily = c.m.daily;
+if ((c.t || 0) > (S.lastSeen || 0) + 5000 && c.s.v === 1){
+S = Object.assign(newRun(), c.s); if (!S.look) S.look = {}; if (!S.help) S.help = {}; rivDrawn = -2;
+refreshAll(); toast('☁️ Прогресс подтянут из ВК');
+} else refreshAll();
+saveGame();
+}).catch(() => {});
+},
+_msk(off){ return new Date(Date.now() + 3 * 3600000 + (off || 0) * 86400000).toISOString().slice(0, 10); },
+dailyDue(){ return !!S && (M.daily.last || '') !== Vk._msk(0); },
+dailyShow(){
+const streak = M.daily.last === Vk._msk(-1) ? Math.min((M.daily.streak || 0) + 1, 7) : 1;
+const gain = Math.max(150 * streak, Math.floor(perSec() * 300 * streak));
+M.daily = { last:Vk._msk(0), streak }; saveGame();
+openModal({ title:'🎁 Ежедневный бонус', sub:'День подряд: ' + streak + ' из 7', text:'Держи <b>' + fmt(gain) + ' ауры</b>. Заходи каждый день — подарок растёт (до 7 дней).',
+buttons:[{ label:'Забрать ' + fmt(gain), cls:'good', fn: () => { earn(gain); refreshAll(); saveGame(); closeModal(); toast('🎁 +' + fmt(gain)); } }] });
+},
+dailyPoll(){ if (modalOpen || duel || !Vk.dailyDue()) return; Vk.dailyShow(); }
+};
+let lastFrame = 0;
+function frame(ts){
+const dt = Math.min(0.05, (ts - lastFrame) / 1000 || 0.016); lastFrame = ts; time = ts / 1000;
+drawScene(dt); drawRivalCard();
+if (duel) drawDuel(dt);
+requestAnimationFrame(frame);
+}
+function init(){
+Vk.detect(); loadGame(); buildShop();
+$('btnSound').textContent = M.sound ? '🔊' : '🔇';
+if (S.clicks >= 6) $('hint').style.display = 'none';
+S.lastSeen = S.lastSeen || Date.now();
+resize(); window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+refreshAll(); applyOffline(); checkAch();
+cv.addEventListener('pointerdown', e => {
+e.preventDefault(); Sound.unlock(); const r = cv.getBoundingClientRect(); doClick((e.clientX - r.left) / view.scale, (e.clientY - r.top) / view.scale);
+});
+scheduleGold(); setInterval(tick, 250);
+document.addEventListener('visibilitychange', () => { Sound.setSystemMuted(document.hidden); if (document.hidden){ saveGame(); Vk.flush(); } else { lastTick = Date.now(); applyOffline(); } });
+window.addEventListener('pagehide', () => { saveGame(); Vk.flush(); });
+Vk.init(); Vk.load(); setInterval(() => Vk.dailyPoll(), 3000);
+requestAnimationFrame(frame);
+}
+init();
+</script>
+</body>
+</html>
